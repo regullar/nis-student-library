@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum Grade {
+  GRADE_7
+  GRADE_8
+  GRADE_9
+  GRADE_10
+  GRADE_11
+  GRADE_12
+}
+
+enum MaterialType {
+  ESSAY
+  PROJECT
+  PRESENTATION
+  CHEATSHEET
+  NOTES
+  SOR_SOCH
+  OLYMPIAD
+}
+
+enum ContentKind {
+  MATERIAL
+  ADVICE
+}
+
+enum AdviceCategory {
+  STUDY_PLAN
+  EXAM_PREP
+  MOTIVATION
+  TIME_MANAGEMENT
+  SUBJECT_TIPS
+  SCHOOL_LIFE
+  RESOURCES
+}
+
+enum MaterialStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
+model User {
+  id        String     @id
+  name      String?
+  email     String     @unique
+  role      Role       @default(USER)
+  bio       String?
+  school    String?
+  city      String?
+  profileGrade Grade?
+  telegram  String?
+  createdAt DateTime   @default(now())
+  materials Material[]
+  favorites Favorite[]
+  ratings   Rating[]
+  reports   Report[]
+}
+
+model Material {
+  id              String         @id @default(cuid())
+  kind            ContentKind    @default(MATERIAL)
+  title           String
+  description     String
+  subject         String
+  grade           Grade
+  type            MaterialType?
+  adviceCategory  AdviceCategory?
+  content         String?
+  language        String
+  fileUrl         String?
+  fileName        String?
+  fileSize        Int?
+  authorId        String
+  isAnonymous     Boolean        @default(false)
+  status          MaterialStatus @default(PENDING)
+  rejectionReason String?
+  views           Int            @default(0)
+  downloads       Int            @default(0)
+  ratingAvg       Float          @default(0)
+  ratingCount     Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  author          User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  favorites       Favorite[]
+  ratings         Rating[]
+  reports         Report[]
+
+  @@index([status, createdAt])
+  @@index([kind, status, createdAt])
+  @@index([grade, type, subject])
+  @@index([grade, adviceCategory, subject])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  materialId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId])
+}
+
+model Rating {
+  id         String   @id @default(cuid())
+  userId     String
+  materialId String
+  value      Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId])
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  userId     String
+  materialId String
+  reason     String
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material   Material     @relation(fields: [materialId], references: [id], onDelete: Cascade)
+}
